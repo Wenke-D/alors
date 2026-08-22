@@ -132,7 +132,14 @@ fn every_supported_shell_ships_a_script() {
     for shell in SHELLS {
         let script = script(shell).unwrap_or_else(|| panic!("no script for {}", shell));
         // Each script must actually speak the protocol it is half of.
-        assert!(script.contains("alors --complete"), "{} script is out of date", shell);
+        assert!(script.text.contains("alors --complete"), "{} script is out of date", shell);
+        // And its install note must name the command that produces it, so
+        // the reader can follow it verbatim.
+        assert!(
+            script.install.contains(&format!("alors --completion-script {} >", shell)),
+            "{} install note doesn't say how to save the script",
+            shell
+        );
     }
     assert!(script("bash").is_none());
 }

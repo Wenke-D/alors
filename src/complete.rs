@@ -22,13 +22,42 @@ const FLAGS: &[&str] = &[
 /// The shells `--completion-script` can emit a script for.
 pub const SHELLS: &[&str] = &["zsh"];
 
+/// What `--completion-script` has for one shell.
+pub struct Script {
+    /// The script itself — everything stdout gets.
+    pub text: &'static str,
+    /// How to install it: the note that follows the script when it lands on a
+    /// terminal rather than in a file, so that whoever is reading it isn't
+    /// left guessing where it goes. Written for the same prompt the script
+    /// just scrolled past, hence no heading of its own.
+    pub install: &'static str,
+}
+
 /// The completion script for `shell`, or `None` if it isn't one we ship.
-pub fn script(shell: &str) -> Option<&'static str> {
+pub fn script(shell: &str) -> Option<Script> {
     match shell {
-        "zsh" => Some(include_str!("../completions/alors.zsh")),
+        "zsh" => Some(Script {
+            text: include_str!("../completions/alors.zsh"),
+            install: ZSH_INSTALL,
+        }),
         _ => None,
     }
 }
+
+const ZSH_INSTALL: &str = "\
+That's the zsh completion script. It's a completion function, which zsh loads
+by name from a directory on its $fpath — so save it there (don't paste it into
+~/.zshrc):
+
+    mkdir -p ~/.zfunc
+    alors --completion-script zsh > ~/.zfunc/_alors
+
+and make sure ~/.zshrc has, before `compinit` runs:
+
+    fpath+=(~/.zfunc)
+    autoload -Uz compinit && compinit
+
+Then open a new shell (or `exec zsh`).";
 
 /// Candidates for the word currently being completed.
 ///

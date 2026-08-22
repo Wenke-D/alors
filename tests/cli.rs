@@ -133,8 +133,41 @@ fn the_completion_script_is_printed_for_a_shell_we_ship() {
     let out = alors(&["--completion-script", "zsh"]);
     assert_eq!(code(&out), 0);
     assert!(stdout(&out).starts_with("#compdef alors"), "{}", stdout(&out));
+    // Redirected (as here: stdout is a pipe), the script is all there is — the
+    // file it's being saved into must stay clean, and the terminal quiet.
+    assert_eq!(stderr(&out), "");
 
     let out = alors(&["--completion-script", "bash"]);
     assert_eq!(code(&out), 2);
     assert!(stderr(&out).contains("supported shells: zsh"), "{}", stderr(&out));
+}
+
+/// Run the binary with a terminal on stdout, for what depends on whether a
+/// person is looking. zsh's zpty module lends a pty and copies whatever the
+/// child writes to it — stdout and stderr alike — to its own stdout. (`script`
+/// would be the obvious tool, but the macOS one insists on a terminal on *its*
+/// stdin, which `cargo test` doesn't have.)
+#[cfg(unix)]
+fn alors_on_a_terminal(args: &[&str]) -> String {
+    let out = Command::new("zsh")
+        .args(["-c", "zmodload zsh/zpty && zpty p \"$@\" && zpty -r p", "zpty"])
+        .arg(env!("CARGO_BIN_EXE_alors"))
+        .args(args)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("zsh lends us a pty");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    // A pty turns every newline into \r\n.
+    String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n")
+}
+
+#[cfg(unix)]
+#[test]
+fn on_a_terminal_the_completion_script_comes_with_install_notes() {
+    // Printed straight to the terminal, the script is being *read* — and what
+    // the reader needs next is where to put it.
+    let out = alors_on_a_terminal(&["--completion-script", "zsh"]);
+    assert!(out.contains("#compdef alors"), "{}", out);
+    assert!(out.contains("alors --completion-script zsh > ~/.zfunc/_alors"), "{}", out);
+    assert!(out.contains("fpath+=(~/.zfunc)"), "{}", out);
 }

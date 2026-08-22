@@ -10,6 +10,7 @@ mod parser;
 mod resolver;
 mod validate;
 
+use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
@@ -188,7 +189,16 @@ fn main() {
         let shell = args.get(1).map(String::as_str);
         match shell.and_then(complete::script) {
             Some(script) => {
-                print!("{}", script);
+                print!("{}", script.text);
+                // On a terminal the script is being read, not saved, and the
+                // reader's next question is what to do with it. Redirected or
+                // piped (`> ~/.zfunc/_alors`, `| pbcopy`) stdout must stay the
+                // bare script, so the note goes to stderr — and only when a
+                // person is there to see it, so nothing nags a dotfiles script.
+                if std::io::stdout().is_terminal() {
+                    eprintln!();
+                    eprintln!("{}", script.install);
+                }
                 exit(0);
             }
             None => {
