@@ -2,7 +2,7 @@
   "name": "alors",
   "displayName": "alors — tasks file for the alors CLI",
   "description": "Syntax highlighting for .alors files — the tasks files for alors, a CLI for your project.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "wenke",
   "license": "MIT",
   "icon": "icon.png",
