@@ -48,6 +48,12 @@ Run it with `alors build`, `alors test MySuite`, and so on.
 
 **Project & docs:** https://github.com/Wenke-D/alors
 
+## Icon
+
+The icon is the melon emoji from [Twemoji](https://github.com/jdecked/twemoji)
+(© Twitter and other contributors), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), set on a dark rounded tile.
+
 ## License
 
 [MIT](./LICENSE)
