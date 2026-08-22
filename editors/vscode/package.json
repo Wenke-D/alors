@@ -6,6 +6,10 @@
   "publisher": "wenke",
   "license": "MIT",
   "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#2A2F37",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.75.0"
   },
