@@ -60,56 +60,12 @@ fn print_help(taskfile: Option<&parser::Taskfile>) {
     }
 }
 
+/// The notes are kept as plain Markdown in `doc/help_ai.md` and embedded at
+/// compile time, so the text an agent reads is a file a person can review in
+/// the repo and in a diff — while the binary stays self-contained, with nothing
+/// to install alongside it.
 fn print_help_ai() {
-    println!(
-        r#"# alors — usage notes for AI agents
-
-alors is a project-local CLI. It reads the `tasks.alors` file in the current
-working directory (never parent directories) and runs the named task from it.
-Source & docs: https://github.com/Wenke-D/alors
-
-## Invoking
-- `alors`                    list available tasks in this project
-- `alors <task> [args...]`   run one task; positional args fill its parameters
-- `alors <ns> <task>`        run a namespaced task (defined as `ns::task`)
-- `alors --taskfile <path> <task>`   run a task from a taskfile elsewhere; the
-  task runs in THAT file's directory, exactly as `cd $(dirname path) && alors
-  <task>` would. Recognized before the task name only — after it, `--taskfile`
-  is just one of the task's arguments.
-
-Exactly ONE task per invocation. Tokens after the task are its arguments or
-a subcommand path — never additional tasks. To run things in sequence,
-declare dependencies in tasks.alors instead.
-
-## Exit codes
-- 0  success
-- 1  resolution error (unknown task, wrong argument count)
-- 2  environment error (missing tasks.alors, parse error, validation error)
-- otherwise: the exit code of the failing shell command
-
-## tasks.alors syntax (when reading or writing one)
-- `name:` then an indented body of shell commands defines a task.
-- `name param1 param2:` declares positional parameters — all required, bound
-  in order. Use them in the body as `{{{{param}}}}` or `$param`.
-- `name := value` (top level) defines a constant: an immutable literal usable
-  as `{{{{name}}}}` in bodies and dependency arguments. File-local (imports
-  neither see nor leak it); a task param with the same name takes precedence.
-  No logic in values — computation belongs in shell code inside task bodies.
-- `name: dep1, dep2 arg` — comma-separated dependencies run first, in order,
-  deps-first; a dep may carry fixed positional args. Same dep + same args
-  runs at most once per invocation.
-- `ns::name:` groups a task under a namespace (invoked `alors ns name`).
-  A plain `ns:` task alongside it is the namespace default for `alors ns`.
-- `import "file.alors"` merges tasks flat; `import "file.alors" as ns` nests
-  the whole file under a namespace.
-- Each body runs in a single `sh` with `set -e` (fail-fast; `cd` and
-  variables persist across lines). Start a body with `set +e` to tolerate
-  failures.
-- The whole file is validated before anything runs: name clashes, unknown
-  deps, wrong arg counts, and cycles are up-front errors.
-
-Run `alors` (no arguments) to list this project's tasks."#
-    );
+    print!("{}", include_str!("../doc/help_ai.md"));
 }
 
 /// Split a leading `--taskfile <path>` off the arguments.
