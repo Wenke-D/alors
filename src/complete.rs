@@ -20,7 +20,7 @@ const FLAGS: &[&str] = &[
 ];
 
 /// The shells `--completion-script` can emit a script for.
-pub const SHELLS: &[&str] = &["zsh"];
+pub const SHELLS: &[&str] = &["zsh", "bash"];
 
 /// What `--completion-script` has for one shell.
 pub struct Script {
@@ -40,6 +40,10 @@ pub fn script(shell: &str) -> Option<Script> {
             text: include_str!("../completions/alors.zsh"),
             install: ZSH_INSTALL,
         }),
+        "bash" => Some(Script {
+            text: include_str!("../completions/alors.bash"),
+            install: BASH_INSTALL,
+        }),
         _ => None,
     }
 }
@@ -58,6 +62,20 @@ and make sure ~/.zshrc has, before `compinit` runs:
     autoload -Uz compinit && compinit
 
 Then open a new shell (or `exec zsh`).";
+
+const BASH_INSTALL: &str = "\
+That's the bash completion script. Save it where the bash-completion package
+looks for it:
+
+    mkdir -p ~/.local/share/bash-completion/completions
+    alors --completion-script bash > ~/.local/share/bash-completion/completions/alors
+
+With bash-completion installed, that's all: it loads the script the first time
+you complete `alors`. Without it, have ~/.bashrc load the script itself:
+
+    source ~/.local/share/bash-completion/completions/alors
+
+Then open a new shell (or `exec bash`).";
 
 /// Candidates for the word currently being completed.
 ///

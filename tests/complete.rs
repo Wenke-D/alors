@@ -94,6 +94,7 @@ fn a_leading_dash_offers_flags() {
 fn completion_script_flag_offers_its_shells() {
     assert_eq!(complete_in(SAMPLE, &["--completion-script", ""]), SHELLS.to_vec());
     assert_eq!(complete_in(SAMPLE, &["--completion-script", "z"]), vec!["zsh"]);
+    assert_eq!(complete_in(SAMPLE, &["--completion-script", "b"]), vec!["bash"]);
     assert!(complete_in(SAMPLE, &["--completion-script", "zsh", ""]).is_empty());
 }
 
@@ -141,5 +142,5 @@ fn every_supported_shell_ships_a_script() {
             shell
         );
     }
-    assert!(script("bash").is_none());
+    assert!(script("fish").is_none());
 }

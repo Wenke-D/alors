@@ -137,9 +137,53 @@ fn the_completion_script_is_printed_for_a_shell_we_ship() {
     // file it's being saved into must stay clean, and the terminal quiet.
     assert_eq!(stderr(&out), "");
 
-    let out = alors(&["--completion-script", "bash"]);
+    let out = alors(&["--completion-script", "fish"]);
     assert_eq!(code(&out), 2);
-    assert!(stderr(&out).contains("supported shells: zsh"), "{}", stderr(&out));
+    assert!(stderr(&out).contains("supported shells: zsh, bash"), "{}", stderr(&out));
+}
+
+/// Load the bash script into a real bash, stand the cursor at the end of
+/// `line`, and run the completion function the way bash would on <TAB>.
+/// Returns what it put in COMPREPLY, one per line. What bash's readline does
+/// with an empty COMPREPLY (file names, thanks to `-o default`) is bash's own
+/// business and not re-tested here.
+#[cfg(unix)]
+fn bash_completes(line: &str) -> Vec<String> {
+    let bin_dir = Path::new(env!("CARGO_BIN_EXE_alors")).parent().unwrap();
+    let path = format!("{}:{}", bin_dir.display(), std::env::var("PATH").unwrap_or_default());
+    let out = Command::new("bash")
+        .args([
+            "--norc",
+            "--noprofile",
+            "-c",
+            r#"eval "$(alors --completion-script bash)"
+               COMP_LINE=$1 COMP_POINT=${#1}
+               read -ra COMP_WORDS <<< "$1"
+               [[ $1 == *" " ]] && COMP_WORDS+=("")
+               COMP_CWORD=$(( ${#COMP_WORDS[@]} - 1 ))
+               _alors alors "${COMP_WORDS[COMP_CWORD]}" "${COMP_WORDS[COMP_CWORD-1]}"
+               printf '%s\n' "${COMPREPLY[@]}""#,
+            "bash",
+            line,
+        ])
+        .env("PATH", path)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("bash runs");
+    assert!(out.status.success(), "{}", stderr(&out));
+    stdout(&out).lines().filter(|l| !l.is_empty()).map(String::from).collect()
+}
+
+#[cfg(unix)]
+#[test]
+fn the_bash_script_asks_alors_what_fits() {
+    let f = format!("alors --taskfile {}", FIXTURE);
+    assert_eq!(bash_completes(&format!("{} ", f)), vec!["greet", "ns", "where"]);
+    assert_eq!(bash_completes(&format!("{} g", f)), vec!["greet"]);
+    assert_eq!(bash_completes(&format!("{} ns ", f)), vec!["sub"]);
+    assert_eq!(bash_completes("alors --completion-script b"), vec!["bash"]);
+    // Past a task's name, nothing: bash then completes file names on its own.
+    assert!(bash_completes(&format!("{} greet ", f)).is_empty());
 }
 
 /// Run the binary with a terminal on stdout, for what depends on whether a

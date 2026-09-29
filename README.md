@@ -62,7 +62,24 @@ autoload -Uz compinit && compinit
 
 Then open a new shell (or `exec zsh`).
 
-The script itself holds no knowledge of your tasks: at every `<TAB>` it hands
+**bash**
+
+```
+mkdir -p ~/.local/share/bash-completion/completions
+alors --completion-script bash > ~/.local/share/bash-completion/completions/alors
+```
+
+With the [bash-completion](https://github.com/scop/bash-completion) package
+installed, that's all: it loads the script the first time you complete
+`alors`. Without it, add to `~/.bashrc`:
+
+```bash
+source ~/.local/share/bash-completion/completions/alors
+```
+
+Then open a new shell (or `exec bash`).
+
+Either script itself holds no knowledge of your tasks: at every `<TAB>` it hands
 the words you've typed to `alors --complete` and offers back what that prints.
 Where `alors` has nothing to suggest — past a task name, where the remaining
 words are that task's arguments — completion falls back to file names.

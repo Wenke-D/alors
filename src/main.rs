@@ -50,7 +50,10 @@ fn print_help(taskfile: Option<&parser::Taskfile>) {
     println!("  alors --help                       show this help");
     println!("  alors --help-ai                    usage notes for AI agents");
     println!("  alors --version                    print the version");
-    println!("  alors --completion-script <shell>  print a shell completion script (zsh)");
+    println!(
+        "  alors --completion-script <shell>  print a shell completion script ({})",
+        complete::SHELLS.join(", ")
+    );
     println!("  alors --complete [words...]        completion candidates, for those scripts");
     println!();
     println!("alors reads the `tasks.alors` file in the current directory.");
