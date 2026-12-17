@@ -120,6 +120,21 @@ fn completion_reads_the_taskfile_it_is_pointed_at() {
 }
 
 #[test]
+fn bare_alors_lists_the_tasks_then_points_at_help() {
+    let out = alors(&["--taskfile", FIXTURE]);
+    assert_eq!(code(&out), 0, "{}", stderr(&out));
+    let listing = stdout(&out);
+    assert!(listing.starts_with(&format!("Tasks in {}:\n", FIXTURE)), "{}", listing);
+    assert!(listing.contains("\n  ns (+ subtasks)\n"), "{}", listing);
+    assert!(listing.trim_end().ends_with("see `alors --help` for more."), "{}", listing);
+
+    // `--help` is the more: its own listing doesn't send you back to it.
+    let help = stdout(&alors(&["--taskfile", FIXTURE, "--help"]));
+    assert!(help.contains(&format!("Tasks in {}:\n", FIXTURE)), "{}", help);
+    assert!(!help.contains("see `alors --help`"), "{}", help);
+}
+
+#[test]
 fn completion_stays_silent_and_successful_outside_a_project() {
     // A completion function must never spew into the prompt.
     let out = alors_in("tests/fixtures", &["--complete", ""]);

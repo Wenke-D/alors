@@ -14,13 +14,16 @@ use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-fn print_listing(taskfile: &parser::Taskfile) {
+/// The tasks in `taskfile`, one per line, each with what may follow it.
+/// `label` names the file, as the user would: `tasks.alors`, or the path they
+/// gave `--taskfile`.
+fn print_listing(taskfile: &parser::Taskfile, label: &str) {
     let top = taskfile.children(&[]);
     if top.is_empty() {
-        println!("tasks.alors has no tasks.");
+        println!("{} has no tasks.", label);
         return;
     }
-    println!("Available commands:");
+    println!("Tasks in {}:", label);
     for name in &top {
         let path = vec![name.clone()];
         let is_task = taskfile.get(&path).is_some();
@@ -40,7 +43,7 @@ fn print_listing(taskfile: &parser::Taskfile) {
     }
 }
 
-fn print_help(taskfile: Option<&parser::Taskfile>) {
+fn print_help(taskfile: Option<&parser::Taskfile>, label: &str) {
     println!("alors — a CLI for your project");
     println!();
     println!("Usage:");
@@ -59,7 +62,7 @@ fn print_help(taskfile: Option<&parser::Taskfile>) {
     println!("alors reads the `tasks.alors` file in the current directory.");
     if let Some(v) = taskfile {
         println!();
-        print_listing(v);
+        print_listing(v, label);
     }
 }
 
@@ -173,6 +176,8 @@ fn main() {
 
     let default_path = PathBuf::from("tasks.alors");
     let taskfile_path: &Path = named_taskfile.as_deref().unwrap_or(&default_path);
+    // The file as the user would name it, for what we print about it.
+    let label = taskfile_path.display().to_string();
 
     // Help comes first, before the taskfile is required to exist (or be valid):
     // a loadable taskfile only adds the task listing to the output. Help is
@@ -183,7 +188,7 @@ fn main() {
             // The AI notes describe the tool itself; task discovery is `alors`.
             print_help_ai();
         } else {
-            print_help(load_quietly(taskfile_path).as_ref());
+            print_help(load_quietly(taskfile_path).as_ref(), &label);
         }
         exit(0);
     }
@@ -232,8 +237,12 @@ fn main() {
         exit(2);
     }
 
+    // Bare `alors` is where a newcomer lands first: the tasks, then the way
+    // to run one and to the rest of the help.
     if args.is_empty() {
-        print_listing(&taskfile);
+        print_listing(&taskfile, &label);
+        println!();
+        println!("Run a task with `alors <task> [args...]`; see `alors --help` for more.");
         exit(0);
     }
 
