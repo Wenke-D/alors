@@ -2,11 +2,10 @@
 
 ## Using alors
 
-- Look for `tasks.alors` at the project root. Run `alors` there to list tasks.
+- Run `alors` at the project root to list top-level tasks and namespaces.
+  Read `tasks.alors` and its imports to find subtasks.
 - Prefer an existing task that fits the request. Check its body and
   dependencies for side effects before running it.
-- Use `alors --complete ci ''` to explore a namespace without running its
-  default task.
 - Run one-off diagnostics and experiments directly in the shell.
 
 ## Maintaining tasks.alors
