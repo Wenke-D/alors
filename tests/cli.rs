@@ -157,48 +157,99 @@ fn the_completion_script_is_printed_for_a_shell_we_ship() {
     assert!(stderr(&out).contains("supported shells: zsh, bash"), "{}", stderr(&out));
 }
 
-/// Load the bash script into a real bash, stand the cursor at the end of
-/// `line`, and run the completion function the way bash would on <TAB>.
-/// Returns what it put in COMPREPLY, one per line. What bash's readline does
-/// with an empty COMPREPLY (file names, thanks to `-o default`) is bash's own
-/// business and not re-tested here.
+/// PATH with the binary under test first, for a shell script that calls
+/// `alors` by name.
 #[cfg(unix)]
-fn bash_completes(line: &str) -> Vec<String> {
+fn path_with_alors() -> String {
     let bin_dir = Path::new(env!("CARGO_BIN_EXE_alors")).parent().unwrap();
-    let path = format!("{}:{}", bin_dir.display(), std::env::var("PATH").unwrap_or_default());
-    let out = Command::new("bash")
-        .args([
-            "--norc",
-            "--noprofile",
-            "-c",
-            r#"eval "$(alors --completion-script bash)"
-               COMP_LINE=$1 COMP_POINT=${#1}
-               read -ra COMP_WORDS <<< "$1"
-               [[ $1 == *" " ]] && COMP_WORDS+=("")
-               COMP_CWORD=$(( ${#COMP_WORDS[@]} - 1 ))
-               _alors alors "${COMP_WORDS[COMP_CWORD]}" "${COMP_WORDS[COMP_CWORD-1]}"
-               printf '%s\n' "${COMPREPLY[@]}""#,
-            "bash",
-            line,
-        ])
-        .env("PATH", path)
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .output()
-        .expect("bash runs");
+    format!("{}:{}", bin_dir.display(), std::env::var("PATH").unwrap_or_default())
+}
+
+/// What a completion script offers for `line`, cursor at its end: the words,
+/// one each, or `<files>` when it leaves the word to the shell's own file
+/// completion. Blank lines are dropped.
+#[cfg(unix)]
+fn offered(out: Output) -> Vec<String> {
     assert!(out.status.success(), "{}", stderr(&out));
     stdout(&out).lines().filter(|l| !l.is_empty()).map(String::from).collect()
 }
 
+/// Load the bash script into a real bash and run its completion function the
+/// way bash would on <TAB>. An empty COMPREPLY means file names (`-o default`)
+/// unless the script turned that off with compopt — which only works while
+/// readline is completing, so a stand-in records it here.
+#[cfg(unix)]
+fn bash_completes(line: &str) -> Vec<String> {
+    offered(
+        Command::new("bash")
+            .args([
+                "--norc",
+                "--noprofile",
+                "-c",
+                r#"eval "$(alors --completion-script bash)"
+                   files=yes
+                   compopt() { [[ $* == "+o default" ]] && files=; }
+                   COMP_LINE=$1 COMP_POINT=${#1}
+                   read -ra COMP_WORDS <<< "$1"
+                   [[ $1 == *" " ]] && COMP_WORDS+=("")
+                   COMP_CWORD=$(( ${#COMP_WORDS[@]} - 1 ))
+                   _alors alors "${COMP_WORDS[COMP_CWORD]}" "${COMP_WORDS[COMP_CWORD-1]}"
+                   printf '%s\n' "${COMPREPLY[@]}"
+                   if (( ${#COMPREPLY[@]} == 0 )) && [[ $files ]]; then echo '<files>'; fi"#,
+                "bash",
+                line,
+            ])
+            .env("PATH", path_with_alors())
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .output()
+            .expect("bash runs"),
+    )
+}
+
+/// The same for zsh: run the script with `words` and CURRENT set the way the
+/// completion system sets them, and compadd and _files — which only work
+/// while zsh is completing — replaced by stand-ins that print what they get.
+/// Like the real one, the compadd stand-in fails when it adds nothing.
+#[cfg(unix)]
+fn zsh_completes(line: &str) -> Vec<String> {
+    offered(
+        Command::new("zsh")
+            .args([
+                "-f",
+                "-c",
+                r#"compadd() { (( ${(P)#2} )) && print -rl -- "${(@P)2}" }
+                   _files() { print -r -- '<files>' }
+                   words=( ${(z)1} )
+                   [[ $1 == *' ' ]] && words+=( '' )
+                   CURRENT=${#words}
+                   # Nothing added is a failed completion, not a failed run.
+                   eval "$(alors --completion-script zsh)" || true"#,
+                "zsh",
+                line,
+            ])
+            .env("PATH", path_with_alors())
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .output()
+            .expect("zsh runs"),
+    )
+}
+
 #[cfg(unix)]
 #[test]
-fn the_bash_script_asks_alors_what_fits() {
+fn the_scripts_offer_what_alors_says_fits() {
     let f = format!("alors --taskfile {}", FIXTURE);
-    assert_eq!(bash_completes(&format!("{} ", f)), vec!["greet", "ns", "where"]);
-    assert_eq!(bash_completes(&format!("{} g", f)), vec!["greet"]);
-    assert_eq!(bash_completes(&format!("{} ns ", f)), vec!["sub"]);
-    assert_eq!(bash_completes("alors --completion-script b"), vec!["bash"]);
-    // Past a task's name, nothing: bash then completes file names on its own.
-    assert!(bash_completes(&format!("{} greet ", f)).is_empty());
+    for completes in [bash_completes as fn(&str) -> Vec<String>, zsh_completes] {
+        assert_eq!(completes(&format!("{} ", f)), vec!["greet", "ns", "where"]);
+        assert_eq!(completes(&format!("{} g", f)), vec!["greet"]);
+        assert_eq!(completes(&format!("{} ns ", f)), vec!["sub"]);
+        assert_eq!(completes("alors --completion-script b"), vec!["bash"]);
+        // A task's argument, or a path: those are the shell's to complete.
+        assert_eq!(completes(&format!("{} greet ", f)), vec!["<files>"]);
+        assert_eq!(completes("alors --taskfile "), vec!["<files>"]);
+        // Where no file name can go, nothing — not the directory's files.
+        assert!(completes(&format!("{} where ", f)).is_empty());
+        assert!(completes("alors --version ").is_empty());
+    }
 }
 
 /// Run the binary with a terminal on stdout, for what depends on whether a

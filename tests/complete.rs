@@ -3,7 +3,7 @@ mod complete;
 #[path = "../src/parser.rs"]
 mod parser;
 
-use complete::{candidates, script, SHELLS};
+use complete::{candidates, script, Completion, SHELLS};
 
 const SAMPLE: &str = r#"
 build:
@@ -32,8 +32,18 @@ fn words(w: &[&str]) -> Vec<String> {
     w.iter().map(|s| s.to_string()).collect()
 }
 
+/// The words we'd offer. A test that expects file names says so with
+/// `files_in` instead.
 fn complete_in(src: &str, w: &[&str]) -> Vec<String> {
-    candidates(Some(&vf(src)), &words(w))
+    match candidates(Some(&vf(src)), &words(w)) {
+        Completion::Words(words) => words,
+        Completion::Files => panic!("{:?} asks for file names, not words", w),
+    }
+}
+
+/// Whether we'd hand these words to the shell's file completion.
+fn files_in(src: &str, w: &[&str]) -> bool {
+    candidates(Some(&vf(src)), &words(w)) == Completion::Files
 }
 
 #[test]
@@ -47,7 +57,10 @@ fn empty_word_offers_every_top_level_name() {
 
 #[test]
 fn no_words_at_all_is_the_same_as_an_empty_word() {
-    assert_eq!(candidates(Some(&vf(SAMPLE)), &[]), vec!["build", "docker", "greet"]);
+    assert_eq!(
+        candidates(Some(&vf(SAMPLE)), &[]),
+        Completion::Words(words(&["build", "docker", "greet"]))
+    );
 }
 
 #[test]
@@ -65,11 +78,34 @@ fn a_typed_namespace_offers_its_subtasks() {
 }
 
 #[test]
-fn past_a_leaf_task_there_is_nothing_to_suggest() {
-    // The next word is an argument — the script falls back to file names.
-    assert!(complete_in(SAMPLE, &["greet", ""]).is_empty());
-    assert!(complete_in(SAMPLE, &["docker", "push", ""]).is_empty());
+fn a_task_argument_is_left_to_file_completion() {
+    // `greet` still has a parameter to fill. An argument can be anything, and
+    // a file name is the best guess.
+    assert!(files_in(SAMPLE, &["greet", ""]));
+    assert!(files_in(SAMPLE, &["greet", "RE"]));
+}
+
+#[test]
+fn where_nothing_can_go_nothing_is_offered() {
+    // Not even file names: none of these words can be one.
+    // A first word that names no task.
+    assert!(complete_in(SAMPLE, &["zzz"]).is_empty());
+    // Past a word that names no task.
     assert!(complete_in(SAMPLE, &["nope", ""]).is_empty());
+    // Past a task that takes no arguments.
+    assert!(complete_in(SAMPLE, &["docker", "push", ""]).is_empty());
+    // Past a task whose parameters are all filled.
+    assert!(complete_in(SAMPLE, &["greet", "you", ""]).is_empty());
+    // Under a namespace, a word that names nothing there.
+    assert!(complete_in(SAMPLE, &["docker", "zzz", ""]).is_empty());
+}
+
+#[test]
+fn a_task_that_is_also_a_namespace_offers_its_subtasks_first() {
+    let src = "test suite:\n    echo {{suite}}\n\ntest::unit:\n    echo unit\n";
+    assert_eq!(complete_in(src, &["test", ""]), vec!["unit"]);
+    // A word that names no subtask can only be the task's argument.
+    assert!(files_in(src, &["test", "Cargo"]));
 }
 
 #[test]
@@ -100,8 +136,8 @@ fn completion_script_flag_offers_its_shells() {
 
 #[test]
 fn taskfile_hands_its_path_to_the_shell_then_completes_that_file() {
-    // The path itself: nothing from us, so the script offers file names.
-    assert!(complete_in(SAMPLE, &["--taskfile", ""]).is_empty());
+    // The path itself is the shell's to complete.
+    assert!(files_in(SAMPLE, &["--taskfile", ""]));
     // Past the path, the words are an ordinary task path — against the file the
     // caller loaded on our behalf.
     assert_eq!(
@@ -122,10 +158,16 @@ fn other_flags_stand_alone() {
 
 #[test]
 fn without_a_taskfile_only_flags_complete() {
-    // Outside a project <TAB> must stay quiet rather than error.
-    assert!(candidates(None, &words(&[""])).is_empty());
-    assert!(candidates(None, &words(&["docker", ""])).is_empty());
-    assert_eq!(candidates(None, &words(&["--v"])), vec!["--version"]);
+    // Outside a project <TAB> must stay quiet rather than error — and quiet
+    // means no file names either: there is no task to take them.
+    assert_eq!(candidates(None, &words(&[""])), Completion::Words(vec![]));
+    assert_eq!(candidates(None, &words(&["docker", ""])), Completion::Words(vec![]));
+    assert_eq!(
+        candidates(None, &words(&["--v"])),
+        Completion::Words(words(&["--version"]))
+    );
+    // Except the path `--taskfile` takes: that's how you point at a project.
+    assert_eq!(candidates(None, &words(&["--taskfile", ""])), Completion::Files);
 }
 
 #[test]

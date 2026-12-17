@@ -193,9 +193,10 @@ fn main() {
         exit(0);
     }
 
-    // A completion script calls this on every <TAB>, so it never fails and never
-    // prints a diagnostic: outside a project, or on a broken taskfile, there is
-    // simply nothing to suggest.
+    // A completion script calls this on every <TAB>, so it never reports an
+    // error and never prints a diagnostic: outside a project, or on a broken
+    // taskfile, there is simply nothing to suggest. Its exit status is part of
+    // the answer — see `complete`.
     if first == Some("--complete") {
         // The words being completed are their own little command line, and may
         // carry a `--taskfile` of their own: complete against the file the user
@@ -203,10 +204,18 @@ fn main() {
         let words = &args[1..];
         let pointed_at = take_taskfile(words).ok().and_then(|(path, _)| path);
         let taskfile = load_quietly(pointed_at.as_deref().unwrap_or(taskfile_path));
-        for candidate in complete::candidates(taskfile.as_ref(), words) {
-            println!("{}", candidate);
+        match complete::candidates(taskfile.as_ref(), words) {
+            complete::Completion::Words(words) => {
+                for word in words {
+                    println!("{}", word);
+                }
+                exit(0);
+            }
+            // The script's cue to complete file names. Nothing on stdout, so a
+            // script installed before this cue existed, which falls back to
+            // file names whenever we print nothing, still gets this case right.
+            complete::Completion::Files => exit(1),
         }
-        exit(0);
     }
 
     if !taskfile_path.exists() {

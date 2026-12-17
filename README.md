@@ -81,8 +81,8 @@ Then open a new shell (or `exec bash`).
 
 Either script itself holds no knowledge of your tasks: at every `<TAB>` it hands
 the words you've typed to `alors --complete` and offers back what that prints.
-Where `alors` has nothing to suggest — past a task name, where the remaining
-words are that task's arguments — completion falls back to file names.
+File names are offered only where one can go: as an argument to a task that
+takes one, and as the path after `--taskfile`.
 
 ## Features
 

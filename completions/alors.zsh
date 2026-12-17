@@ -9,14 +9,14 @@ _alors() {
     # Hand alors every word typed so far, the one under the cursor last (it may
     # be empty), and let the binary itself decide what fits there.
     local -a candidates
-    candidates=( ${(f)"$(command alors --complete \
-        "${(@)words[2,CURRENT-1]}" "${words[CURRENT]}" 2>/dev/null)"} )
-    candidates=( ${candidates:#} )
-
-    if (( ${#candidates} )); then
+    if candidates=( ${(f)"$(command alors --complete \
+            "${(@)words[2,CURRENT-1]}" "${words[CURRENT]}" 2>/dev/null)"} ); then
+        # Exactly these, even when that's none: a task, a namespace or a flag
+        # is never a file name.
         compadd -a candidates
     else
-        # Nothing to offer: the word is a task argument, usually a file name.
+        # alors says a file name goes here: a task's argument, or the path
+        # after --taskfile.
         _files
     fi
 }

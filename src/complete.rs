@@ -5,6 +5,11 @@
 //! task model, a script collects the words typed so far and asks the binary
 //! what fits next — so a new flag, or a task added to `tasks.alors` a second
 //! ago, needs no regenerating of what the user already installed.
+//!
+//! The protocol: `alors --complete <words...>` prints one candidate per line
+//! and exits 0 — offer those, and only those, even when there are none. Exit
+//! status 1 says a file name goes here instead, and the script hands the word
+//! to the shell's own file completion.
 
 use crate::parser::Taskfile;
 
@@ -77,19 +82,29 @@ you complete `alors`. Without it, have ~/.bashrc load the script itself:
 
 Then open a new shell (or `exec bash`).";
 
-/// Candidates for the word currently being completed.
+/// What fits the word under the cursor.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Completion {
+    /// These words and nothing else. Empty means nothing fits — and then
+    /// nothing is offered, not the files in the directory: no word of an alors
+    /// command line is a file name until a task is waiting for an argument.
+    Words(Vec<String>),
+    /// A file name may go here: the path after `--taskfile`, or an argument a
+    /// task still has a parameter for. The shell's own file completion is
+    /// better at those than we would be.
+    Files,
+}
+
+/// What fits the word currently being completed.
 ///
 /// `words` is everything typed after `alors`, the word under the cursor last —
-/// empty when the cursor sits after a space. The result is already filtered by
-/// that word, so a script can offer it verbatim. An empty result means "nothing
-/// to suggest here", which scripts turn into ordinary file completion: past a
-/// task's name, the remaining words are its arguments, and those are usually
-/// paths.
+/// empty when the cursor sits after a space. Offered words are already
+/// filtered by that word, so a script can offer them verbatim.
 ///
 /// `taskfile` is whichever file those words point at — the one in the current
 /// directory, or the one named by a leading `--taskfile`, which the caller
 /// resolves before calling.
-pub fn candidates(taskfile: Option<&Taskfile>, words: &[String]) -> Vec<String> {
+pub fn candidates(taskfile: Option<&Taskfile>, words: &[String]) -> Completion {
     let (cur, typed) = match words.split_last() {
         Some((cur, typed)) => (cur.as_str(), typed),
         None => ("", &[] as &[String]),
@@ -98,13 +113,12 @@ pub fn candidates(taskfile: Option<&Taskfile>, words: &[String]) -> Vec<String> 
     // Flags only make sense in first position, and only once the user has
     // committed to one by typing `-`.
     if typed.is_empty() && cur.starts_with('-') {
-        return matching(FLAGS.iter().copied(), cur);
+        return Completion::Words(matching(FLAGS.iter().copied(), cur));
     }
 
-    // `--taskfile` takes a path. Offering nothing hands the word to the shell's
-    // own file completion, which is better at paths than we would be.
+    // `--taskfile` takes a path.
     if typed == ["--taskfile"] {
-        return Vec::new();
+        return Completion::Files;
     }
 
     // Past that path, the words read as an ordinary task path — against the
@@ -116,23 +130,46 @@ pub fn candidates(taskfile: Option<&Taskfile>, words: &[String]) -> Vec<String> 
 
     // `--completion-script` is the one flag that takes a value: the shell name.
     if typed.first().map(String::as_str) == Some("--completion-script") {
-        return if typed.len() == 1 {
+        return Completion::Words(if typed.len() == 1 {
             matching(SHELLS.iter().copied(), cur)
         } else {
             Vec::new()
-        };
+        });
     }
 
     // Every other flag stands alone — nothing follows it.
     if typed.first().is_some_and(|w| w.starts_with('-')) {
-        return Vec::new();
+        return Completion::Words(Vec::new());
     }
 
-    // Otherwise the words typed so far are a task path, and what fits next is
-    // whatever sits directly under it: sub-tasks and namespaces.
-    match taskfile {
-        Some(taskfile) => matching(taskfile.children(typed), cur),
-        None => Vec::new(),
+    // Outside a project there is no task to name.
+    let Some(taskfile) = taskfile else {
+        return Completion::Words(Vec::new());
+    };
+
+    // Otherwise the words typed so far are a task path, then that task's
+    // arguments. Split them where the resolver does: descent is greedy, so
+    // every word naming something directly under the path extends it.
+    let mut depth = 0;
+    while depth < typed.len() && taskfile.children(&typed[..depth]).contains(&typed[depth]) {
+        depth += 1;
+    }
+    let (path, args) = typed.split_at(depth);
+
+    // Right after the path, what sits directly under it: tasks and namespaces.
+    if args.is_empty() {
+        let under = matching(taskfile.children(path), cur);
+        if !under.is_empty() {
+            return Completion::Words(under);
+        }
+    }
+
+    // Otherwise the word can only be an argument — if the path is a task with
+    // a parameter still to fill. An argument can be anything; a file name is
+    // the best guess.
+    match taskfile.get(path) {
+        Some(task) if args.len() < task.params.len() => Completion::Files,
+        _ => Completion::Words(Vec::new()),
     }
 }
 
