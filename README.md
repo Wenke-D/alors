@@ -10,7 +10,7 @@ It follows in the footsteps of [`make`](https://www.gnu.org/software/make/)
 [`just`](https://github.com/casey/just) (by Casey Rodarmor) — the same idea of a
 project-local file full of named tasks — and owes both a great deal. `alors`
 keeps that core idea and makes a few different choices around how tasks are named
-and invoked (see [Subcommands](#subcommands)).
+and invoked (see [Namespaces](#namespaces)).
 
 ## Install
 
@@ -42,7 +42,7 @@ builds and installs to `/usr/local/bin`).
 ## Shell completion
 
 `alors` can complete your project's own task names — including namespaces, so
-`alors docker <TAB>` offers that namespace's subcommands. The completion is
+`alors docker <TAB>` offers the tasks in that namespace. The completion is
 live: it reads the `tasks.alors` of the directory you're standing in, so a task
 you add is completable immediately, with nothing to regenerate.
 
@@ -91,7 +91,7 @@ words are that task's arguments — completion falls back to file names.
 - **Parameters.** A task can take positional arguments: `alors test MySuite`.
 - **Constants.** `version := 1.4.2` shares a literal value across tasks.
 - **Sequencing.** A task can depend on other tasks, which run first, in order.
-- **Subcommands.** Tasks can be grouped into namespaces: `alors docker build`.
+- **Namespaces.** Tasks can be grouped under a namespace: `alors docker build`.
 - **Shell completion.** `<TAB>` completes your project's own task names —
   see [Shell completion](#shell-completion).
 - **Validated up front.** The whole file is checked before anything runs —
@@ -263,10 +263,10 @@ a mid-run surprise:
 alors: dependency cycle: build -> compile -> build
 ```
 
-## Subcommands
+## Namespaces
 
 Tasks can be grouped into namespaces with `::`. A task named `docker::build`
-becomes the subcommand `alors docker build`:
+is run as `alors docker build`:
 
 ```
 docker::build:
@@ -279,7 +279,7 @@ docker::push:
 ```
 alors docker build   # runs docker::build
 alors docker push    # runs docker::push
-alors docker         # lists the docker subcommands
+alors docker         # lists the tasks in docker
 ```
 
 A namespace can also have a **default** task — the plain task with the same name.
@@ -290,13 +290,13 @@ Given both `build:` and `build::release:`, `alors build` runs the default and
 
 This is the main place `alors` differs from `just`. In `just` you can run
 several tasks at once — `just configure compile test`. In `alors` an invocation
-always selects **exactly one** task; the tokens after it are arguments or a
-subcommand path, never additional tasks. Running things in sequence is expressed
-*in the file* as dependencies (`build: configure, compile`), not assembled on
-the command line.
+always selects **exactly one** task; the tokens after it are the rest of its
+path or its arguments, never additional tasks. Running things in sequence is
+expressed *in the file* as dependencies (`build: configure, compile`), not
+assembled on the command line.
 
-A consequence: a token that matches a subcommand is always treated as part of
-the path, so it can never be mistaken for an argument.
+A consequence: a token that names a task in the namespace so far is always
+treated as part of the path, so it can never be mistaken for an argument.
 
 ## Imports
 
@@ -329,7 +329,7 @@ Once merged, imported tasks are ordinary tasks: you can depend on them
 
 An `as` namespace can also be given an **action** — a default task — by defining
 the bare name in the importing file. It runs on `alors docker`, while the
-subcommands still work:
+tasks inside still work:
 
 ```
 import "docker.alors" as docker

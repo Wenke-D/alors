@@ -126,7 +126,7 @@ impl std::fmt::Display for ValidateError {
                 available,
             } => write!(
                 f,
-                "{}:{}: `{}` depends on `{}`, which is a namespace, not a runnable task (subcommands: {})",
+                "{}:{}: `{}` depends on `{}`, which is a namespace, not a runnable task (subtasks: {})",
                 source,
                 line,
                 task,

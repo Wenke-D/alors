@@ -57,7 +57,7 @@ fn candidates_are_filtered_by_the_word_being_typed() {
 }
 
 #[test]
-fn a_typed_namespace_offers_its_subcommands() {
+fn a_typed_namespace_offers_its_subtasks() {
     assert_eq!(complete_in(SAMPLE, &["docker", ""]), vec!["build", "push"]);
     assert_eq!(complete_in(SAMPLE, &["docker", "p"]), vec!["push"]);
     // `build` is both a task and a namespace.

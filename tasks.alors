@@ -6,7 +6,7 @@ import "alors/help2.alors" as help2
 import "alors/ci.alors" as ci
 
 # `alors ci` runs the whole pipeline (test, then release build); `alors ci test`
-# and friends still work as subcommands. This bare `ci` task lives in the root
+# and the other tasks under `ci` still work. This bare `ci` task lives in the root
 # because everything in the imported alors/ci.alors is prefixed `ci::`.
 ci: ci::test, ci::build
 

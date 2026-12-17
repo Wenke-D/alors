@@ -45,7 +45,7 @@ fn unknown_token_after_no_param_task_errors() {
     let v = vf(SAMPLE);
     let err = resolver::resolve(&v, &toks(&["build", "xxx"])).unwrap_err();
     match err {
-        ResolveError::NotSubcommandNorParam { token, task, takes_args } => {
+        ResolveError::NotSubtaskNorParam { token, task, takes_args } => {
             assert_eq!(token, "xxx");
             assert_eq!(task, "build");
             assert!(!takes_args);
@@ -66,7 +66,7 @@ fn bare_namespace_without_default_errors() {
     let v = vf(SAMPLE);
     let err = resolver::resolve(&v, &toks(&["docker"])).unwrap_err();
     match err {
-        ResolveError::NamespaceNeedsSubcommand { path, available } => {
+        ResolveError::NamespaceNeedsTask { path, available } => {
             assert_eq!(path, vec!["docker".to_string()]);
             assert!(available.contains(&"build".to_string()));
             assert!(available.contains(&"push".to_string()));
@@ -101,7 +101,7 @@ fn unknown_top_level_errors() {
     let v = vf(SAMPLE);
     let err = resolver::resolve(&v, &toks(&["nope"])).unwrap_err();
     match err {
-        ResolveError::UnknownCommand { token, .. } => assert_eq!(token, "nope"),
+        ResolveError::UnknownTask { token, .. } => assert_eq!(token, "nope"),
         other => panic!("wrong error: {:?}", other),
     }
 }

@@ -26,8 +26,8 @@ fn print_listing(taskfile: &parser::Taskfile) {
         let is_task = taskfile.get(&path).is_some();
         let is_ns = taskfile.is_namespace(&path);
         let marker = match (is_task, is_ns) {
-            (true, true) => format!("{} (+ subcommands)", name),
-            (false, true) => format!("{} <subcommand>", name),
+            (true, true) => format!("{} (+ subtasks)", name),
+            (false, true) => format!("{} <subtask>", name),
             _ => name.clone(),
         };
         if let Some(r) = taskfile.get(&path) {

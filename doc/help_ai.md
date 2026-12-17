@@ -15,20 +15,21 @@ Source & docs: <https://github.com/Wenke-D/alors>
 
 ## Invocation rules
 
-- Exactly ONE task is allowed per invocation. Tokens after the task are its
-arguments or a subcommand path, never additional tasks.
+- Exactly ONE task is allowed per invocation. Tokens after the task are the
+rest of its path or its arguments, never additional tasks.
 - If you have frequent commands to run that are built by running other tasks in sequence, create a
 task with dependencies in tasks.alors instead.
-- Subcommands come from namespaces. Inside the file, tasks are defined with an
-explicit namespace, `ns::task`, such as `build::release`, then invoked in the
-form of a subcommand, `alors build release`. This design allows clean syntax
-parsing in the file, while easy typing in the CLI.
-- Path wins over arguments. While descending, a token naming a subcommand of the
-current path is always taken as path: when a name is both a task and a
-namespace (`ns:` alongside `ns::sub:`), `alors ns sub` runs `ns::sub` and never
-passes `sub` as an argument to `ns`. This applies only along the path being
-descended — once a plain task is selected, every remaining token is one of its
-arguments, even one that happens to match another task's name.
+- Namespaces group tasks. Inside the file, tasks are defined with an
+explicit namespace, `ns::task`, such as `build::release`, then invoked with
+the namespace as a separate word, `alors build release`. This design allows
+clean syntax parsing in the file, while easy typing in the CLI.
+- Path wins over arguments. While descending, a token naming a task or
+namespace under the current path is always taken as path: when a name is both
+a task and a namespace (`ns:` alongside `ns::sub:`), `alors ns sub` runs
+`ns::sub` and never passes `sub` as an argument to `ns`. This applies only
+along the path being descended — once a plain task is selected, every
+remaining token is one of its arguments, even one that happens to match
+another task's name.
 - `--` is rejected anywhere in an invocation, with exit 1. There is no separator
 to escape arguments: the tokens after the task name are already its arguments.
 - `--taskfile <path>` is recognized before the task name only, as the first
@@ -61,7 +62,7 @@ directory` therefore means the wrong directory, not a project without tasks —
   Deps-first is transitive: a dependency's own dependencies run before it, so
   the whole chain is covered. A dep may carry fixed positional args. The same
   dep with the same args runs at most once per invocation.
-- `ns::name:` groups a task under a namespace, so that in the CLI we can use subcommand.
+- `ns::name:` groups a task under a namespace; in the CLI it is `alors ns name`.
   A plain `ns:` task alongside it is the namespace default for `alors ns`.
 - `import "file.alors"` merges tasks flat; `import "file.alors" as ns` nests
   the whole file under a namespace.

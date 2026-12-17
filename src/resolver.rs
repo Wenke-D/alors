@@ -17,18 +17,18 @@ pub enum ResolveError {
     /// `--` was used.
     DashDashForbidden,
     /// A token during path descent matched nothing.
-    UnknownCommand {
+    UnknownTask {
         token: String,
         scope: Vec<String>,
         available: Vec<String>,
     },
     /// Bare namespace with no default task.
-    NamespaceNeedsSubcommand {
+    NamespaceNeedsTask {
         path: Vec<String>,
         available: Vec<String>,
     },
-    /// Extra token that is neither a subcommand nor an accepted parameter.
-    NotSubcommandNorParam {
+    /// Extra token that is neither a subtask nor an accepted parameter.
+    NotSubtaskNorParam {
         token: String,
         task: String,
         takes_args: bool,
@@ -46,7 +46,7 @@ impl std::fmt::Display for ResolveError {
             ResolveError::DashDashForbidden => {
                 write!(f, "`--` is not allowed in alors invocations")
             }
-            ResolveError::UnknownCommand {
+            ResolveError::UnknownTask {
                 token,
                 scope,
                 available,
@@ -57,20 +57,20 @@ impl std::fmt::Display for ResolveError {
                     format!(" in `{}`", scope.join(" "))
                 };
                 if available.is_empty() {
-                    return write!(f, "`{}` is not a known command{}", token, where_);
+                    return write!(f, "`{}` is not a known task{}", token, where_);
                 }
-                writeln!(f, "`{}` is not a known command{}", token, where_)?;
-                write_list(f, "available commands:", available)
+                writeln!(f, "`{}` is not a known task{}", token, where_)?;
+                write_list(f, "available tasks:", available)
             }
-            ResolveError::NamespaceNeedsSubcommand { path, available } => {
+            ResolveError::NamespaceNeedsTask { path, available } => {
                 writeln!(
                     f,
                     "`{}` is a namespace, not a runnable task",
                     path.join(" ")
                 )?;
-                write_list(f, "available subcommands:", available)
+                write_list(f, "available subtasks:", available)
             }
-            ResolveError::NotSubcommandNorParam {
+            ResolveError::NotSubtaskNorParam {
                 token,
                 task,
                 takes_args,
@@ -78,13 +78,13 @@ impl std::fmt::Display for ResolveError {
                 if *takes_args {
                     write!(
                         f,
-                        "`{}` is not a subcommand, and `{}` has no more parameters to fill",
+                        "`{}` is not a subtask, and `{}` has no more parameters to fill",
                         token, task
                     )
                 } else {
                     write!(
                         f,
-                        "`{}` is not a subcommand, and `{}` takes no arguments",
+                        "`{}` is not a subtask, and `{}` takes no arguments",
                         token, task
                     )
                 }
@@ -204,8 +204,8 @@ pub fn resolve<'a>(taskfile: &'a Taskfile, tokens: &[String]) -> Result<Resolved
                 } else {
                     // Token matches nothing at this scope.
                     if path.is_empty() {
-                        // First token unknown -> unknown top-level command.
-                        return Err(ResolveError::UnknownCommand {
+                        // First token unknown -> unknown top-level task.
+                        return Err(ResolveError::UnknownTask {
                             token: tok.clone(),
                             scope: vec![],
                             available: taskfile.children(&[]),
@@ -220,7 +220,7 @@ pub fn resolve<'a>(taskfile: &'a Taskfile, tokens: &[String]) -> Result<Resolved
                         break;
                     }
                     // Namespace with no default task but an extra token given.
-                    return Err(ResolveError::UnknownCommand {
+                    return Err(ResolveError::UnknownTask {
                         token: tok.clone(),
                         scope: path.clone(),
                         available: taskfile.children(&path),
@@ -238,15 +238,15 @@ pub fn resolve<'a>(taskfile: &'a Taskfile, tokens: &[String]) -> Result<Resolved
     let task = match taskfile.get(&path) {
         Some(r) => r,
         None => {
-            // Bare namespace (or empty). Needs a subcommand.
+            // Bare namespace (or empty). Needs a subtask.
             if path.is_empty() {
                 // `alors` with no args and no top-level default -> list everything.
-                return Err(ResolveError::NamespaceNeedsSubcommand {
+                return Err(ResolveError::NamespaceNeedsTask {
                     path: vec![],
                     available: taskfile.children(&[]),
                 });
             }
-            return Err(ResolveError::NamespaceNeedsSubcommand {
+            return Err(ResolveError::NamespaceNeedsTask {
                 path: path.clone(),
                 available: taskfile.children(&path),
             });
@@ -260,7 +260,7 @@ pub fn resolve<'a>(taskfile: &'a Taskfile, tokens: &[String]) -> Result<Resolved
     if rest.len() > task.params.len() {
         // Too many args. Report the first offending token.
         let offending = &rest[task.params.len()];
-        return Err(ResolveError::NotSubcommandNorParam {
+        return Err(ResolveError::NotSubtaskNorParam {
             token: offending.clone(),
             task: task_name,
             takes_args: !task.params.is_empty(),
