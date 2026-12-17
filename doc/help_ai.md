@@ -1,70 +1,37 @@
-# Working with alors as an agent
+# Guidelines for AI agents
 
-## When to run or add a task
+## Using alors
 
-- Before building, testing or running another project workflow, look for
-  `tasks.alors` at the project root. Run `alors` there to list tasks.
-  From a subdirectory, use `alors --taskfile ../tasks.alors` with the
-  appropriate path. `alors` never searches parent directories.
-- Prefer an existing task that does what you need. Check its body, imports
-  and dependencies for side effects before running it.
-- When you find a command worth reusing, add the task yourself and use it.
-  **If the project has no `tasks.alors`, create one at its root.** You don't
-  need to wait for a separate request. Good candidates include a test command
-  with project-specific flags and a sequence of steps that must run in order.
+- Look for `tasks.alors` at the project root. Run `alors` there to list tasks.
+- Prefer an existing task that fits the request. Check its body and
+  dependencies for side effects before running it.
+- Use `alors --complete ci ''` to explore a namespace without running its
+  default task.
 - Run one-off diagnostics and experiments directly in the shell.
-- When a workflow changes, update the existing task so its familiar command
-  keeps working.
 
-## How to run tasks
+## Maintaining tasks.alors
 
-- Use `alors --complete ci ''` to list subtasks without running them.
-  A name marked `(+ subtasks)` has a default task that can run if you
-  invoke it directly.
-- Select one task per invocation. Use `alors ci test` for `ci::test`.
-  Subtask names take precedence over positional arguments. Omit `--`.
+- Add and use a task when you find a command worth repeating, especially
+  one with project-specific flags or steps that must run in order.
+  **Create `tasks.alors` at the project root if it's missing.**
+- Update existing tasks as workflows change. Keep familiar commands working.
+- After edits, run `alors` to validate the task graph. Run the affected
+  task when its side effects are appropriate.
 
-## How to write tasks
+## Writing style
 
-Choose names that read naturally on the command line. Follow the project's
-conventions. Reuse tasks through comma-separated dependencies.
+- Follow local naming conventions. Choose names that read naturally on the CLI.
+- Compose workflows by declaring existing tasks as dependencies.
+- Keep task bodies to four or five lines at most. Move longer bodies into
+  scripts and call them from the task. Extract complex logic sooner.
+- Prefer quoted shell variables such as `"$name"` for parameter values.
 
-Keep each task body to **four or five lines at most**. Move longer bodies
-into a script and call it from the task. Extract complex branching, loops or
-error handling sooner. Avoid squeezing a long script into a single line.
+## Organizing taskfiles
 
-Each body runs in its own `sh` with `set -e`. Use `"$name"` for parameter
-values in shell commands. `{{name}}` inserts raw text before shell parsing.
+Start with one file. As groups of tasks grow, split them by responsibility
+using `import` and namespaces. Keep the main workflows in `tasks.alors`
+and preserve existing command names when moving tasks.
 
-## When to split a taskfile
+## Reference
 
-Start with one file. As groups of related tasks grow, move them into
-separate `.alors` files by responsibility. Keep the main workflows in
-`tasks.alors` and preserve existing command names when reorganizing.
-
-For example, the root `tasks.alors` can define the default `alors ci` workflow.
-
-```alors
-import "alors/ci.alors" as ci
-
-ci: ci::test, ci::build
-```
-
-In `alors/ci.alors`, the import already supplies the `ci` prefix.
-
-```alors
-test:
-    cargo test --locked
-
-build:
-    sh scripts/build.sh
-```
-
-Use a plain `import "file.alors"` to keep top-level names. Import paths
-resolve relative to the importing file. Task bodies run from the root
-taskfile's directory, including the call to `scripts/build.sh` above.
-
-After edits, run `alors` to validate the task graph without executing it.
-Then run the affected task when its effects are appropriate.
-
-See the [README](https://github.com/Wenke-D/alors#defining-tasks) for taskfile syntax.
+See the [README](https://github.com/Wenke-D/alors#defining-tasks) for syntax and examples.

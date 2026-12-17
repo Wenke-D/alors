@@ -107,15 +107,8 @@ takes one, and as the path after `--taskfile`.
 
 ## Using alors with AI agents
 
-Projects that use `alors` can include the following guidance in `AGENTS.md`.
-
-> Run `alors --help-ai` for guidance on when to run, create and organize
-> tasks. Prefer existing tasks and add reusable commands as you work.
-> Create `tasks.alors` at the project root if it's missing.
-
-The binary includes the [agent guide](doc/help_ai.md), so `--help-ai` works
-even outside a project. To explore a namespace without running its default
-task, use `alors --complete docker ''` (including the empty final argument).
+In your project's `AGENTS.md`, ask agents to run `alors --help-ai` to read
+the [guidelines for using and maintaining tasks](doc/help_ai.md).
 
 ## Defining tasks
 
@@ -313,6 +306,7 @@ assembled on the command line.
 
 A consequence: a token that names a task in the namespace so far is always
 treated as part of the path, so it can never be mistaken for an argument.
+`alors` rejects the standalone token `--` in task invocations.
 
 ## Imports
 
