@@ -1,8 +1,9 @@
 # Publishing the extension
 
-Releases go up by hand: build the `.vsix`, then upload it on the Marketplace
-manage page. The extension is `wenke.alors`. These notes stay out of the
-package (see `.vscodeignore`).
+GitHub Actions publishes `wenke.alors` to the Visual Studio Marketplace using
+[Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing).
+The policy on publisher `wenke` must match repository `Wenke-D/alors` and
+workflow `publish-vscode.yml`. Leave the environment field empty.
 
 ## Each release
 
@@ -16,8 +17,8 @@ package (see `.vscodeignore`).
 
    ```sh
    cd editors/vscode
-   npx @vscode/vsce ls
-   npx @vscode/vsce package        # -> alors-<version>.vsix
+   npx @vscode/vsce@4.1.1 ls
+   npx @vscode/vsce@4.1.1 package
    ```
 
 3. **Try it** locally if anything visible changed:
@@ -26,9 +27,11 @@ package (see `.vscodeignore`).
    code --install-extension alors-<version>.vsix
    ```
 
-4. **Upload** at https://marketplace.visualstudio.com/manage/publishers/wenke —
-   on the `alors` row, `…` → *Update* → pick the `.vsix`. (A brand-new
-   extension would be *New extension → Visual Studio Code* instead.)
+4. **Publish** from the repository root on a clean `main` branch with
+   `alors publish vscode`. This pushes `main` and a `vscode-v<version>` tag.
+   The [workflow](../../../.github/workflows/publish-vscode.yml) checks the
+   tag against `package.json` and publishes from the tagged source using OIDC.
+   Follow the [run](https://github.com/Wenke-D/alors/actions/workflows/publish-vscode.yml).
 
 5. **Check** after a few minutes of validation:
    https://marketplace.visualstudio.com/items?itemName=wenke.alors

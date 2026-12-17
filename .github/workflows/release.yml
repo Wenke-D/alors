@@ -6,7 +6,7 @@ name: release
 # binaries are attached to a GitHub Release for the tag.
 on:
   push:
-    tags: ['v*']
+    tags: ['v[0-9]*']
 
 permissions:
   contents: write   # action-gh-release needs this to create/update the release

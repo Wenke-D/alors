@@ -436,16 +436,15 @@ Releases are built by GitHub Actions
 ([`.github/workflows/release.yml`](.github/workflows/release.yml)). Each target
 builds **natively on its own runner** — Linux x86_64 on Ubuntu, macOS Apple
 Silicon on a macOS runner — so there's no cross-compiling, Docker, or extra
-toolchain. To cut a release, bump the version in `Cargo.toml`, commit, then push
-a matching tag:
-
-```
-git tag v0.1.0
-git push origin v0.1.0
-```
+toolchain. To release the CLI, bump the version in `Cargo.toml`, update
+`Cargo.lock`, and commit both on `main`. Run `alors publish` to test, build,
+and push `main` and the matching `v<version>` tag.
 
 CI builds both binaries and attaches them to the GitHub Release for the tag,
 which is what the [Install](#install) links point at.
+
+The [VS Code extension](editors/vscode/doc/publish_ext.md) has its own version
+and release task, `alors publish vscode`.
 
 ---
 

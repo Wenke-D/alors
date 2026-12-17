@@ -19,3 +19,6 @@ install::linux: build
 # Bump and commit the version first. Pushing the tag triggers GitHub Actions.
 publish: ci
     python3 scripts/publish.py
+
+publish::vscode:
+    python3 scripts/publish.py vscode
