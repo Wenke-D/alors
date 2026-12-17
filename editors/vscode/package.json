@@ -1,7 +1,7 @@
 {
   "name": "alors",
-  "displayName": "alors — tasks file for the alors CLI",
-  "description": "Syntax highlighting for .alors files — the tasks files for alors, a CLI for your project.",
+  "displayName": "alors — Syntax Highlighting",
+  "description": "Syntax highlighting for .alors files.",
   "version": "0.1.1",
   "publisher": "wenke",
   "license": "MIT",
@@ -26,6 +26,9 @@
     "type": "git",
     "url": "https://github.com/Wenke-D/alors.git",
     "directory": "editors/vscode"
+  },
+  "vsce": {
+    "baseImagesUrl": "https://raw.githubusercontent.com/Wenke-D/alors/main/editors/vscode/"
   },
   "homepage": "https://github.com/Wenke-D/alors/tree/main/editors/vscode",
   "bugs": {
