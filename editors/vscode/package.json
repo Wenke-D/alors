@@ -7,7 +7,7 @@
   "license": "MIT",
   "icon": "icon.png",
   "galleryBanner": {
-    "color": "#2A2F37",
+    "color": "#15171C",
     "theme": "dark"
   },
   "engines": {
@@ -45,7 +45,11 @@
         "extensions": [
           ".alors"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/alors-light.svg",
+          "dark": "./icons/alors-dark.svg"
+        }
       }
     ],
     "grammars": [

@@ -1,4 +1,4 @@
-# alors — a CLI for your project
+# <picture><source media="(prefers-color-scheme: dark)" srcset="editors/vscode/icons/alors-dark.svg"><img src="editors/vscode/icons/alors-light.svg" width="38" alt=""></picture> alors — a CLI for your project
 
 Every project accumulates commands: configure, compile, test, package, clean.
 `alors` gathers them into a single command-line tool for your project. You write

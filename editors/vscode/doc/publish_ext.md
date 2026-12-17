@@ -11,7 +11,8 @@ package (see `.vscodeignore`).
 
 2. **Build** the package (gitignored) and check what went in — it should be
    `package.json`, `language-configuration.json`, `icon.png`, `README.md`,
-   `LICENSE`, `syntaxes/`; no `doc/`, no `icon.svg`:
+   `LICENSE`, `syntaxes/` and both file icons in `icons/`. The `doc/` folder
+   and the Marketplace icon source (`icon.svg`) stay out of the package.
 
    ```sh
    cd editors/vscode
