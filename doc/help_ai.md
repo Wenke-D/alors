@@ -1,73 +1,70 @@
-# Using alors in a project
+# Working with alors as an agent
 
-`tasks.alors` defines the project's CLI. Prefer an existing task that matches
-the request so you use the project's flags, setup and dependencies.
+## When to run or add a task
 
-## Find a task without running it
+- Before building, testing or running another project workflow, look for
+  `tasks.alors` at the project root. Run `alors` there to list tasks.
+  From a subdirectory, use `alors --taskfile ../tasks.alors` with the
+  appropriate path. `alors` never searches parent directories.
+- Prefer an existing task that does what you need. Check its body, imports
+  and dependencies for side effects before running it.
+- When you find a command worth reusing, add the task yourself and use it.
+  **If the project has no `tasks.alors`, create one at its root.** You don't
+  need to wait for a separate request. Good candidates include a test command
+  with project-specific flags and a sequence of steps that must run in order.
+- Run one-off diagnostics and experiments directly in the shell.
+- When a workflow changes, update the existing task so its familiar command
+  keeps working.
 
-1. Run `alors` in the directory containing `tasks.alors`. It validates the
-   file and its imports, then lists top-level tasks and their parameters.
-   It never searches parent directories. To select a file explicitly, run
-   `alors --taskfile path/to/tasks.alors`.
-2. Read the markers. `ci <subtask>` requires a subtask. `ci (+ subtasks)`
-   means `alors ci` selects a default task and may run commands.
-   Use `alors --complete ci ''` to list children without running anything.
-   Keep the final empty argument after the full namespace path.
-3. Check the task body and its dependencies, following imports as needed.
-   A task can run arbitrary shell commands. Check for side effects such as
-   deleting files or publishing before executing it.
+## How to run tasks
 
-Use `alors --help` for CLI help. `alors help` can run a project task, and
-`alors test --help` passes `--help` to the task as an argument.
+- Use `alors --complete ci ''` to list subtasks without running them.
+  A name marked `(+ subtasks)` has a default task that can run if you
+  invoke it directly.
+- Select one task per invocation. Use `alors ci test` for `ci::test`.
+  Subtask names take precedence over positional arguments. Omit `--`.
 
-## Run one task
+## How to write tasks
 
-- Write `ci::test suite:` in the file and run `alors ci test smoke` in the shell.
-  A matching subtask always wins over a parameter of the default task.
-- Supply each required positional argument in order. For `test suite:`,
-  `alors test smoke` passes `smoke` as an argument even if there is another
-  top-level task named `smoke`. Extra arguments are errors. The token `--`
-  is forbidden.
-- Put `--taskfile` first, as in `alors --taskfile ../app/tasks.alors ci test smoke`.
-  All tasks, including imported ones, start in the selected file's directory.
-  Use absolute paths for arguments that refer back to your current directory.
+Choose names that read naturally on the command line. Follow the project's
+conventions. Reuse tasks through comma-separated dependencies.
 
-Commands are echoed to stderr before execution. Exit 0 means success.
-Resolution errors (unknown task, wrong arguments) exit 1. File, validation
-and directory errors exit 2. A failing shell also passes through its exit
-code, including 1 or 2, so read the diagnostic before retrying.
+Keep each task body to **four or five lines at most**. Move longer bodies
+into a script and call it from the task. Extract complex branching, loops or
+error handling sooner. Avoid squeezing a long script into a single line.
 
-## Edit a taskfile
+Each body runs in its own `sh` with `set -e`. Use `"$name"` for parameter
+values in shell commands. `{{name}}` inserts raw text before shell parsing.
 
-For a recurring sequence, define a task with dependencies. For example,
-this file offers both a default CI run and a single named suite.
+## When to split a taskfile
+
+Start with one file. As groups of related tasks grow, move them into
+separate `.alors` files by responsibility. Keep the main workflows in
+`tasks.alors` and preserve existing command names when reorganizing.
+
+For example, the root `tasks.alors` can define the default `alors ci` workflow.
 
 ```alors
-default_suite := smoke
+import "alors/ci.alors" as ci
 
-test suite:
-    printf 'Testing %s\n' "$suite"
-
-ci::test suite: test {{suite}}
-ci: ci::test {{default_suite}}, test integration
+ci: ci::test, ci::build
 ```
 
-Here `alors ci` runs the smoke and integration suites in order.
-`alors ci test "my suite"` forwards one argument to `test`.
+In `alors/ci.alors`, the import already supplies the `ci` prefix.
 
-- Separate dependencies with commas. They run before the body, once per
-  task and argument combination. A failed task stops the sequence.
-- Indent the body. Each task gets its own `sh` with `set -e`. A `cd` lasts
-  for that body only. Use `"$suite"` for parameter values in shell commands.
-  `{{suite}}` in a body inserts raw text before shell parsing and logging.
-- Constants are immutable, file-local literals. Use `{{name}}` in dependency
-  arguments or bodies. A parameter with the same name takes precedence.
-- `import "other.alors"` merges tasks directly. `import "ci.alors" as ci`
-  puts them under `ci::`. Add subtasks in the imported file and define any
-  default `ci:` in the importing file. Import paths are relative to the file
-  containing the import.
+```alors
+test:
+    cargo test --locked
 
-Run `alors` again to check the merged task graph. This does not test the
-shell commands. Run the affected task when appropriate.
+build:
+    sh scripts/build.sh
+```
 
-See the [full reference](https://github.com/Wenke-D/alors) for more examples.
+Use a plain `import "file.alors"` to keep top-level names. Import paths
+resolve relative to the importing file. Task bodies run from the root
+taskfile's directory, including the call to `scripts/build.sh` above.
+
+After edits, run `alors` to validate the task graph without executing it.
+Then run the affected task when its effects are appropriate.
+
+See the [README](https://github.com/Wenke-D/alors#defining-tasks) for taskfile syntax.

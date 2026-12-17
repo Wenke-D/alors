@@ -5,6 +5,10 @@ Every project accumulates commands: configure, compile, test, package, clean.
 the commands once as named **tasks** in a `tasks.alors` file, and run them with
 `alors <task>`.
 
+Tasks describe what you can do in the project. When a workflow needs more
+than a few lines of shell, put the implementation in a script and call it
+from the task. The command stays the same as the implementation evolves.
+
 It follows in the footsteps of [`make`](https://www.gnu.org/software/make/)
 (originally written by Stuart Feldman at Bell Labs; GNU Make today) and
 [`just`](https://github.com/casey/just) (by Casey Rodarmor) — the same idea of a
@@ -105,9 +109,9 @@ takes one, and as the path after `--taskfile`.
 
 Projects that use `alors` can include the following guidance in `AGENTS.md`.
 
-> Run `alors --help-ai` for the taskfile syntax and invocation rules. Run
-> `alors` to list this project's tasks. Check the task and its dependencies
-> before running it, and prefer an existing task when it fits the request.
+> Run `alors --help-ai` for guidance on when to run, create and organize
+> tasks. Prefer existing tasks and add reusable commands as you work.
+> Create `tasks.alors` at the project root if it's missing.
 
 The binary includes the [agent guide](doc/help_ai.md), so `--help-ai` works
 even outside a project. To explore a namespace without running its default
