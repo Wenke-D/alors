@@ -1,4 +1,2 @@
-
-
 help2:
     echo "help 2 from sub alors"

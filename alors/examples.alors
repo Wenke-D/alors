@@ -1,0 +1,23 @@
+# These examples only print commands. The Rust build and tests live in ci.alors.
+import "help.alors"
+import "help2.alors" as help2
+
+configure:
+    echo "[configure] cmake -S . -B build"
+
+compile:
+    echo "[compile] cmake --build build"
+
+build: configure, compile
+
+build::release:
+    echo "[build::release] cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build"
+
+test name:
+    printf '[test] ctest --test-dir build -R %s\n' "$name"
+
+smoke: test smoke
+    echo "[smoke] done"
+
+clean:
+    echo "[clean] rm -rf build"
