@@ -5,7 +5,13 @@ import "alors/examples.alors"
 ci: ci::test, ci::build
 
 install: ci::build
-    sh scripts/install.sh
+    python3 scripts/install.py
+
+install::mac: ci::build
+    python3 scripts/install.py mac
+
+install::linux: ci::build
+    python3 scripts/install.py linux
 
 # Bump and commit the version first. Pushing the tag triggers GitHub Actions.
 publish: ci

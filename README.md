@@ -40,8 +40,18 @@ with nothing else to install. On macOS, Gatekeeper blocks unsigned downloads —
 clear the quarantine flag with `xattr -d com.apple.quarantine alors` (or
 right-click → Open the first time).
 
-Prefer to build it yourself? `cargo build --release` (or `alors install`, which
-builds and installs to `/usr/local/bin`).
+To build from source, run `cargo build --release`. If you already have
+`alors` and Python 3, you can build and install from this checkout instead.
+
+```
+alors install        # detect macOS or Linux
+alors install mac    # require macOS
+alors install linux  # require Linux
+```
+
+All three tasks build for the current host and install the binary at
+`/usr/local/bin/alors`, using `sudo` if needed. The explicit variants check
+the host before installing. They do not cross-compile.
 
 ## Shell completion
 
