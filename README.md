@@ -134,11 +134,16 @@ Run a task by name:
 ```
 alors configure      # runs: cmake -S . -B build
 alors clean          # runs: rm -rf build
-alors                # with no task, lists everything available
+alors                # list top-level tasks and namespaces
 alors --help         # usage + the task list
 alors --help-ai      # usage notes written for AI agents
 alors --version      # print the version
 ```
+
+Running `alors` without arguments checks the task definitions and dependencies
+across the root file and its imports without executing any tasks. In the
+listing, `<subtask>` means you must choose a subtask. `(+ subtasks)` means
+the name also has a default task.
 
 > Help lives behind `--help` only. The bare word `help` is an ordinary task
 > name — if your file defines a `help` task, `alors help` runs it, same as
