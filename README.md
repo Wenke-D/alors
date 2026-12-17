@@ -101,6 +101,18 @@ takes one, and as the path after `--taskfile`.
   directory you run it from. No searching up the tree — or point it somewhere
   explicitly with [`--taskfile`](#running-a-taskfile-elsewhere).
 
+## Using alors with AI agents
+
+Projects that use `alors` can include the following guidance in `AGENTS.md`.
+
+> Run `alors --help-ai` for the taskfile syntax and invocation rules. Run
+> `alors` to list this project's tasks. Check the task and its dependencies
+> before running it, and prefer an existing task when it fits the request.
+
+The binary includes the [agent guide](doc/help_ai.md), so `--help-ai` works
+even outside a project. To explore a namespace without running its default
+task, use `alors --complete docker ''` (including the empty final argument).
+
 ## Defining tasks
 
 A `tasks.alors` file is a list of tasks. Each task is a name ending in `:`,
@@ -277,9 +289,9 @@ docker::push:
 ```
 
 ```
-alors docker build   # runs docker::build
-alors docker push    # runs docker::push
-alors docker         # lists the tasks in docker
+alors docker build          # runs docker::build
+alors docker push           # runs docker::push
+alors --complete docker ''  # list subtasks without running a default task
 ```
 
 A namespace can also have a **default** task — the plain task with the same name.

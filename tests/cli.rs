@@ -108,6 +108,16 @@ fn help_and_version_work_without_any_taskfile() {
 }
 
 #[test]
+fn ai_help_prints_the_same_guide_with_or_without_a_project() {
+    for dir in [".", "tests/fixtures"] {
+        let out = alors_in(dir, &["--help-ai"]);
+        assert_eq!(code(&out), 0, "{}", stderr(&out));
+        assert_eq!(stdout(&out), include_str!("../doc/help_ai.md"));
+        assert_eq!(stderr(&out), "");
+    }
+}
+
+#[test]
 fn completion_reads_the_taskfile_it_is_pointed_at() {
     let out = alors(&["--complete", "--taskfile", FIXTURE, ""]);
     assert_eq!(code(&out), 0);
