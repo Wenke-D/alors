@@ -22,6 +22,8 @@
 - Compose workflows by reusing existing tasks as dependencies.
 - Keep each task body to four or five lines at most. Move longer bodies
   into scripts and call them from the task. Extract complex logic sooner.
+- Prefer Python over shell for complex scripts, especially when parsing
+  data, handling errors or coordinating several steps.
 - Prefer quoted shell variables for parameter values.
 
 ## Organizing taskfiles

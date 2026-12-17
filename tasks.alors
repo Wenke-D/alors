@@ -9,4 +9,4 @@ install: ci::build
 
 # Bump and commit the version first. Pushing the tag triggers GitHub Actions.
 publish: ci
-    sh scripts/publish.sh
+    python3 scripts/publish.py
