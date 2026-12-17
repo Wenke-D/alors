@@ -472,3 +472,7 @@ don't know Rust's exact syntax, though, so I built this by vibe-coding with
 [Claude](https://www.anthropic.com/claude): I described the behavior and the
 design choices I wanted, and Claude wrote and explained the Rust. Credit where
 it's due — `alors` was written with Claude.
+
+## Acknowledgements
+
+LLMs and AI agents have assisted in contributing to this project.
