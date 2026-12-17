@@ -1,4 +1,3 @@
-# These examples only print commands. The Rust build and tests live in ci.alors.
 import "help.alors"
 import "help2.alors" as help2
 

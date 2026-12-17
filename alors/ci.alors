@@ -4,7 +4,6 @@ test:
 build:
     cargo build --release --locked
 
-# Optional checks outside the default CI workflow.
 fmt:
     cargo fmt --all -- --check
 

@@ -19,6 +19,8 @@
 
 - Follow local naming conventions and choose names that read naturally
   on the command line.
+- Let task names and namespaces explain what each task does. Reserve
+  comments for technical details readers can't infer from the definition.
 - Compose workflows by reusing existing tasks as dependencies.
 - Keep each task body to four or five lines at most. Move longer bodies
   into scripts and call them from the task. Extract complex logic sooner.

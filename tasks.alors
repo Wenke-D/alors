@@ -1,5 +1,5 @@
 import "alors/ci.alors" as ci
-# Keep the echo-only examples available under their original names.
+# Top-level build and test only print examples. The Rust tasks live under ci.
 import "alors/examples.alors"
 
 ci: ci::test, ci::build
