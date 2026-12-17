@@ -1,16 +1,19 @@
 import "alors/ci.alors" as ci
-# Top-level build and test only print examples. The Rust tasks live under ci.
-import "alors/examples.alors"
+import "alors/examples.alors" as example
 
-ci: ci::test, ci::build
+build: ci::build
 
-install: ci::build
+test: ci::test
+
+ci: test, build
+
+install: build
     python3 scripts/install.py
 
-install::mac: ci::build
+install::mac: build
     python3 scripts/install.py mac
 
-install::linux: ci::build
+install::linux: build
     python3 scripts/install.py linux
 
 # Bump and commit the version first. Pushing the tag triggers GitHub Actions.

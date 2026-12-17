@@ -421,6 +421,15 @@ invocations readable: once a task is selected, the rest are its arguments.
 directory, or exactly the file you named — never something found by looking
 around.
 
+## Working in this repository
+
+Run `alors test` for the Rust test suite, `alors build` for a release build,
+or `alors ci` for both in that order.
+
+The [demo tasks](alors/examples.alors) live under `example`. Try
+`alors example build` or `alors example test smoke` to see the CMake and
+CTest commands printed without running them.
+
 ## Releasing
 
 Releases are built by GitHub Actions
