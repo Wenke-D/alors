@@ -4,8 +4,19 @@ import argparse
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import sys
+
+
+def warn_if_shadowed(dest):
+    found = shutil.which(dest.name)
+    if found and Path(found).resolve() != dest.resolve():
+        print(
+            f"[install] warning: '{dest.name}' resolves to {found}, which comes"
+            f" before {dest.parent} on PATH; remove it to use this build",
+            file=sys.stderr,
+        )
 
 
 def main():
@@ -27,6 +38,7 @@ def main():
         [*sudo, "install", "-m", "755", "target/release/alors", dest], check=True
     )
     print(f"installed -> {dest}")
+    warn_if_shadowed(dest)
 
 
 if __name__ == "__main__":
